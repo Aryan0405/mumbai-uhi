@@ -1,96 +1,128 @@
 # Mumbai Urban Heat Hazard and Exposure Map
 
-An interactive map of land surface heat hazard and population exposure for Greater Mumbai (BMC), on a 500 m grid. Built as a portfolio project.
+An interactive mapping project examining land surface heat patterns and population exposure across Greater Mumbai (BMC) using a 500 m grid.
 
-**This is a hazard and exposure map, not a vulnerability map.** It has no social, income or health data. The "S" component is land cover only.
+**This project maps heat hazard and population exposure, not social vulnerability.** It does not incorporate socioeconomic or health-related indicators. The land cover component (S) is derived entirely from satellite-based vegetation and built-up indices.
 
-## What it shows
+## Project Overview
 
-- **Zone map:** the top 180 cells (about 10 percent of 1794 core cells) by a combined heat index. 107 cells are **robust** (in the zone under all five exposure weight schemes tested) and 73 are **fragile** (in the zone under only some).
-- **Index map:** the continuous index, with a toggle between the primary index and a no-exposure version.
-- **Month view:** whether each zone cell appears in the March composite zone, the April-May composite zone, both, or neither.
-- **Cell detail:** every stored property for one cell.
+The project provides four interactive views:
 
-![Zone map: robust and fragile hotspot cells](docs/zone_map.png)
-![Month view: which monthly zones each cell appears in](docs/month_view.png)
+- **Zone Map:** Identifies the top 180 cells (approximately 10% of the 1,794 core cells) based on the combined heat index. Of these, 107 cells are classified as robust hotspots, appearing under all five exposure-weight configurations tested, while 73 are classified as fragile hotspots, appearing under only some configurations.
+- **Index Map:** Displays the continuous heat index, with an option to switch between the primary index and an alternative version without population exposure.
+- **Monthly Comparison:** Shows whether each hotspot cell appears in the March composite, April–May composite, both, or neither.
+- **Cell Details:** Provides the stored attributes and calculated values for individual grid cells.
 
-## Data
+## Data Sources and Processing
 
 | Layer | Source | Notes |
 |---|---|---|
-| Land surface temperature (LST) | Landsat 8/9, March to May 2024 to 2026 | 24 effective dates, March heavy. Thermal band is natively 100 m. |
-| NDVI, NDBI | Landsat 8/9 | Used for the land cover component S. |
-| Population | WorldPop 2020 | About 5 percent above the MCGM 2023 figure. |
-| Boundary | Ward file | About 10 years old. |
+| Land Surface Temperature (LST) | Landsat 8/9, March–May 2024–2026 | 24 effective observation dates, with greater representation from March |
+| NDVI and NDBI | Landsat 8/9 | Used to derive the land cover component |
+| Population | WorldPop 2020 | Approximately 5% higher than the MCGM 2023 figure |
+| Administrative Boundary | BMC ward boundary file | Approximately 10 years old |
 
-Grid: 84 x 48 = 4032 cells in EPSG:32643. 2005 cells intersect BMC and 1794 are "core" cells (the analysis population). The app file uses lon/lat (CRS84).
+The analysis uses an 84 × 48 grid with a 500 m cell size in EPSG:32643. Of the 4,032 grid cells, 2,005 intersect the BMC boundary. After applying the analysis criteria, 1,794 cells are retained as the core study area.
 
-## Method in brief
+The application uses geographic coordinates (CRS84) for map rendering.
 
-- H = standardised LST. S = standardised (minus NDVI plus NDBI). E = standardised population density on land.
-- Primary index = 0.4 H + 0.4 S + 0.2 E. Matched no-exposure index = 0.5 H + 0.5 S.
-- The zone is the top 180 cells by the primary index.
-- The exposure weight of 0.2 is a **judgment call**, not an estimated quantity.
+## Methodology
 
-## Findings, and how far they go
+Three standardised components are used to construct the heat index:
 
-- **Exposure weight matters.** 107 cells stay in the zone at all five weight schemes and 73 do not. The zone with no exposure and the zone with 50 percent exposure overlap only weakly (Jaccard 0.423).
-- **The index is mostly one axis.** H and S correlate at 0.825, so the index is largely one heat and built-up axis.
-- **Month check.** March cell LST is about 2.14 C cooler than April-May. With S and E held at all-date values, hotspot zones from March and April-May composites overlap at Jaccard 0.80, and 106 of the 107 weight-robust cells appear in both. This does not say anything about S or E stability across months, or about seasons outside March to May.
-- **Clusters segment a continuum.** K-Means clusters split a continuous gradient. They are not discovered classes.
+- **H (Heat):** Standardised land surface temperature.
+- **S (Land Cover):** Standardised combination of negative NDVI and positive NDBI, representing vegetation and built-up characteristics.
+- **E (Exposure):** Standardised population density calculated over land areas.
 
-## Limitations
+The primary index is calculated as:
 
-- LST is **surface** temperature, not air temperature, and not what a person feels.
-- The composite uses few clear days and is March heavy. April-May is about 2.1 C warmer than March.
-- Landsat thermal data is natively 100 m. Cells are 500 m.
-- Zones are a top-10-percent threshold, not a natural class. Weights are judgment calls.
-- `thin_obs` cells have fewer clear observations. They cluster in one eastern band and are not over-represented in the zone (8 of 180).
-- The app shows rounded values. Zone flags come from full precision data and are never recomputed from rounded values.
-- Sanity checks against a park area and the coastline were consistent, but the park box coordinates are approximate and unverified.
-- There is no automated test for the app itself. The 62 tests cover the data pipeline utilities. The app was checked by hand.
-- Most logs are gitignored (15 are tracked) and are not shipped evidence.
-- `src/month_index_r2.py` was edited after it produced `cells_index_month.csv`, so that file's provenance rests on the independent recompute in `src/verify_month_csv_r3.py`.
-- The BMC boundary used here covers 458.1 km2, about 5 percent below the 483.14 km2 on the MCGM site. The cause has not been checked.
-- The 0.80 overlap between the March and April-May zones and the 106 of 107 figure come from `logs/phase7b_month_index.txt` and `logs/phase7c_verify_r3.txt`, which are not in the repository. STATUS.md also shows a Jaccard of 0.644 between the March and April-May zones. That figure is for LST alone, not for the full index.
+\[
+I = 0.4H + 0.4S + 0.2E
+\]
 
-## Data sources and licence
+An alternative index excluding population exposure is also calculated:
 
-- Landsat 8/9 imagery courtesy of the U.S. Geological Survey. Landsat data are in the public domain.
-- Population: WorldPop (School of Geography and Environmental Science, University of Southampton, www.worldpop.org), licensed CC BY 4.0 (Bondarenko, Kerr, Sorichetta and Tatem 2020, India constrained 100 m, doi 10.5258/SOTON/WP00684). The values were aggregated to the 500 m grid, so the per-cell population in this repository is a derived product.
-- Basemap tiles: OpenStreetMap contributors and CARTO.
-- Ward boundary: BMC ward polygons, recorded in PLAN.md as coming from the DataMeet Municipal Spatial Data collection (https://projects.datameet.org/Municipal_Spatial_Data/). The boundary file itself is not in this repository. Licence statements for that collection are not consistent across sources, so check them before reusing the file.
-- No open source licence has been added to the code or the derived data, so the default copyright rules apply.
+\[
+I_{no-exposure} = 0.5H + 0.5S
+\]
 
-## Run it
+The hotspot zone consists of the 180 cells with the highest primary index values.
 
-```
+The 20% exposure weight is an analytical assumption selected for this study rather than a statistically estimated parameter. To examine its influence, five different exposure-weight configurations are compared.
+
+## Key Findings
+
+**1. Hotspot identification is sensitive to exposure weighting.**
+
+Of the 180 cells identified in the primary hotspot zone, 107 remain classified as hotspots across all five weighting configurations. The remaining 73 are sensitive to the selected weights.
+
+The overlap between the zones produced by the no-exposure and 50% exposure configurations is relatively low, with a Jaccard similarity of 0.423.
+
+**2. Heat and land cover components are strongly correlated.**
+
+The correlation between H and S is 0.825, indicating that the two components capture substantially overlapping patterns. Consequently, the combined index largely represents a common heat and built-up intensity gradient.
+
+**3. Monthly comparisons show substantial spatial consistency.**
+
+March land surface temperatures are approximately 2.14°C lower than the April–May composite.
+
+When S and E are held constant at their all-date values, the March and April–May hotspot zones have a Jaccard similarity of 0.80. Additionally, 106 of the 107 weight-robust cells appear in both monthly zones.
+
+This comparison evaluates the sensitivity of the heat component to the selected observation periods. It does not establish monthly stability for S or E, or represent seasonal patterns outside March–May.
+
+**4. Clustering reflects a continuous spatial gradient.**
+
+K-Means clustering is used to examine spatial patterns in the index. The resulting groups divide a continuous gradient into segments and should not be interpreted as naturally occurring or independently established hazard categories.
+
+## Limitations and Considerations
+
+- **Surface temperature:** Landsat-derived LST represents land surface temperature, not near-surface air temperature or the temperature experienced by individuals.
+- **Observation coverage:** The analysis is based on a limited number of clear-sky observations, with greater representation from March.
+- **Spatial resolution:** Landsat thermal measurements have a native resolution of 100 m, while the analysis is conducted on a 500 m grid.
+- **Hotspot threshold:** The top 10% threshold is an analytical choice and does not represent a naturally defined boundary between hotspot and non-hotspot areas.
+- **Weight selection:** The index weights are assumptions. Different configurations can produce different hotspot boundaries.
+- **Observation availability:** Cells classified as `thin_obs` have fewer clear-sky observations. These cells are concentrated in an eastern band but are not overrepresented in the hotspot zone (8 of 180 cells).
+- **Displayed precision:** The application displays rounded values. Hotspot classifications are calculated using full-precision values and are not recalculated from rounded figures.
+- **Geographical validation:** Checks against a park area and the coastline produced consistent results. However, the approximate park boundary coordinates have not been independently verified.
+- **Application testing:** The 62 automated tests cover data pipeline utilities. The Streamlit application itself has been checked manually and does not currently have automated UI tests.
+- **Log files:** Most pipeline logs are excluded from version control; 15 log files remain tracked. These logs should not be treated as a complete record of the analysis.
+- **Monthly data provenance:** `src/month_index_r2.py` was modified after generating `cells_index_month.csv`. The provenance of this output therefore relies on the independent recomputation implemented in `src/verify_month_csv_r3.py`.
+- **Administrative boundary:** The BMC boundary used in this project covers 458.1 km², approximately 5% below the 483.14 km² figure published by MCGM. The discrepancy has not been investigated.
+- **Monthly comparison records:** The Jaccard similarity of 0.80 and the count of 106 out of 107 robust cells are reported in `logs/phase7b_month_index.txt` and `logs/phase7c_verify_r3.txt`, which are not included in the repository. A Jaccard value of 0.644 reported in STATUS.md refers to the LST-only comparison, not the full index.
+
+## Data Sources and Licensing
+
+- **Landsat 8/9:** Satellite imagery provided by the United States Geological Survey (USGS). Landsat data are in the public domain.
+- **Population:** WorldPop, School of Geography and Environmental Science, University of Southampton ([worldpop.org](https://www.worldpop.org/)). Data are licensed under CC BY 4.0. Reference: Bondarenko, Kerr, Sorichetta and Tatem (2020), India constrained 100 m dataset, DOI: [10.5258/SOTON/WP00684](https://doi.org/10.5258/SOTON/WP00684). Population values in this repository are aggregated to the 500 m analysis grid and constitute a derived dataset.
+- **Basemap:** OpenStreetMap contributors and CARTO.
+- **Administrative boundary:** BMC ward polygons, identified through the [DataMeet Municipal Spatial Data collection](https://projects.datameet.org/Municipal_Spatial_Data/). The original boundary file is not included in this repository. Licensing information for the collection varies across sources, so its terms should be verified before reuse.
+
+No open-source licence has currently been assigned to the project code or derived datasets. Standard copyright restrictions therefore apply.
+
+## Installation and Usage
+
+### Environment Setup
+
+```bash
 conda env create -f env/environment.yml
 conda activate uhi
 pip install -r requirements.txt
+```
+
+### Run the Application
+
+```bash
 streamlit run app.py
 ```
 
-`env/environment.yml` pins only Python 3.11. `requirements.txt` pins four packages (streamlit, plotly, pandas, numpy), not the whole environment. geopandas, shapely, rasterio and pyarrow are not pinned. Running `pip install -r requirements.txt` after the conda step replaces pandas 3.1.1 with 3.1.0.
+The application loads `data/app/cells_app_r2.geojson`, which contains approximately 1.4 MB of data, 1,794 features and 30 properties per feature.
 
-If `conda activate uhi` tells you to run `conda init` (seen in a fresh Linux Codespace), initialise your shell first, for example `eval "$(conda shell.bash hook)"` in bash.
+Basemap tiles are retrieved from the internet.
 
-Creating the environment peaked at about 4.2 GiB of memory for the conda process (measured once, on one machine). It was killed three times on a 2 core, 8 GB Linux machine and finished on 4 cores, 16 GB. The cause was not isolated.
+### Running Tests
 
-**Tested:**
+```bash
+python -m pytest tests -q
+```
 
-- Linux x86_64, 4 cores, 16 GB, OpenBLAS: the environment builds, 62 tests pass, and all four app views render.
-- Windows, hand-built environment: 62 tests pass.
-- Windows, environment built from `environment.yml`: pytest crashed with a native numpy error during the 28th test, and the Cell detail view failed on a blocked pyarrow DLL on the author's PC. The cause is unresolved.
-
-Combinations other than these are not tested.
-
-The app reads `data/app/cells_app_r2.geojson` (about 1.4 MB, 1794 features, 30 properties each), which is committed. The basemap tiles load from the internet.
-
-Tests: `python -m pytest tests -q`
-
-The pipeline scripts are in `src/`. A step-by-step guide to regenerate the data from raw Landsat is not written yet.
-
-## Status
-
-Complete as a portfolio project. Open items are the unresolved Windows failure described under "Run it", the unverified licence of the ward boundary collection, and the missing guide for regenerating the data from raw Landsat. The code was written with an AI coding agent (OpenCode) in small rounds, under the rules in AGENTS.md. PLAN.md and FEASIBILITY.md are historical records and are not kept in sync with the final results.
+The pipeline scripts and processing utilities are located in `src/`.
